@@ -1,4 +1,5 @@
 import sys
+import os
 from os.path import abspath, dirname
 
 sys.path.insert(0, dirname(dirname(abspath(__file__))))
@@ -62,7 +63,11 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    config.set_main_option("sqlalchemy.url", settings.sqlalchemy_database_uri)
+    # Get the database URL directly from the environment variable for production,
+    # falling back to the settings for local development.
+    db_url = os.environ.get("DATABASE_URL") or settings.sqlalchemy_database_uri
+    config.set_main_option("sqlalchemy.url", db_url)
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section),
         prefix="sqlalchemy.",

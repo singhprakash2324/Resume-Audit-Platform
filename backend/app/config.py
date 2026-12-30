@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Resume Audit Platform"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: Literal["local", "staging", "production"] = "local"
+    BACKEND_CORS_ORIGINS: list[str] = ["http://localhost:3000"]
 
     # Database settings
     POSTGRES_SERVER: str = "localhost"

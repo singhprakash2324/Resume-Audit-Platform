@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+pydantic[email]
+pydantic-settings
+sqlalchemy
+psycopg2-binary
+alembic
+python-magic
+python-multipart
+pdfplumber
+python-docx
+aiofiles
+language-tool-python
+openai

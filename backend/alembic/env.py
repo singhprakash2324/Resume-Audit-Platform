@@ -64,7 +64,7 @@ def run_migrations_online() -> None:
     """
     config.set_main_option("sqlalchemy.url", settings.sqlalchemy_database_uri)
     connectable = engine_from_config(
-        config.get_section(config.config_main_section_name),
+        config.get_section(config.config_ini_section),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )

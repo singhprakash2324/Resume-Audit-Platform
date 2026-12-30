@@ -15,13 +15,15 @@ def _create_db_engine():
     pg_engine = create_engine(
         db_uri,
         pool_pre_ping=True,
-        connect_args={"connect_timeout": 2},
+        connect_args={"connect_timeout": 5},
     )
-    if settings.DATABASE_URL or settings.ENVIRONMENT != "local":
+    if settings.DATABASE_URL or (
+        settings.ENVIRONMENT != "local" and settings.POSTGRES_SERVER != "localhost"
+    ):
         return pg_engine
 
-    # In local dev without an explicit DATABASE_URL, fall back to SQLite if Postgres
-    # is unreachable or uninitialized so the API works out of the box.
+    # Fall back to SQLite if Postgres is unreachable or unconfigured so the API
+    # works out of the box locally or before a managed DB is attached.
     try:
         with pg_engine.connect() as conn:
             conn.execute(text("SELECT 1"))

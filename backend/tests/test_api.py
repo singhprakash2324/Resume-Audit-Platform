@@ -122,6 +122,33 @@ class TestApiIntegration(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 400)
 
+    def test_health_endpoint(self):
+        res = self.client.get("/health")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["status"], "ok")
+
+    def test_deployment_config_helpers(self):
+        from app.config import Settings, normalize_database_url
+        from app.utils.file_validation import _detect_mime_type
+
+        self.assertEqual(
+            normalize_database_url("postgres://user:pass@host:5432/db"),
+            "postgresql+psycopg2://user:pass@host:5432/db",
+        )
+        self.assertEqual(
+            normalize_database_url("postgresql://user:pass@host:5432/db"),
+            "postgresql+psycopg2://user:pass@host:5432/db",
+        )
+        cfg = Settings(BACKEND_CORS_ORIGINS="https://app.vercel.app/, http://localhost:5173")
+        self.assertEqual(
+            cfg.BACKEND_CORS_ORIGINS,
+            ["https://app.vercel.app", "http://localhost:5173"],
+        )
+        self.assertEqual(
+            _detect_mime_type(b"%PDF-1.7\n...", "resume.pdf"),
+            "application/pdf",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

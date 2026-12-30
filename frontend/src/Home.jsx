@@ -191,7 +191,7 @@ export default function Home() {
         detail = `Server returned status ${err.response.status}.`;
       } else {
         detail =
-          'Could not connect to the audit API. Make sure the backend server is running on port 8000.';
+          'Could not connect to the audit API. If running locally, start the backend on port 8000; if live, the Render server may be waking up—please retry in a few seconds.';
       }
       setErrorMessage(detail);
     } finally {

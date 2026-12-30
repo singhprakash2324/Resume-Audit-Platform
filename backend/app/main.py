@@ -24,11 +24,13 @@ app = FastAPI(
 )
 
 # Set all CORS enabled origins
-if settings.BACKEND_CORS_ORIGINS:
+if settings.BACKEND_CORS_ORIGINS or settings.BACKEND_CORS_ORIGIN_REGEX:
+    origins = [str(origin) for origin in settings.BACKEND_CORS_ORIGINS]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[str(origin) for origin in settings.BACKEND_CORS_ORIGINS],
-        allow_credentials=True,
+        allow_origins=origins,
+        allow_origin_regex=settings.BACKEND_CORS_ORIGIN_REGEX,
+        allow_credentials="*" not in origins,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -46,6 +48,11 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 @app.get("/", tags=["Health Check"])
 def read_root():
     return {"status": "ok", "project": settings.PROJECT_NAME}
+
+
+@app.get("/health", tags=["Health Check"])
+def health_check():
+    return {"status": "ok", "environment": settings.ENVIRONMENT}
 
 
 app.include_router(api_router, prefix=settings.API_V1_STR)

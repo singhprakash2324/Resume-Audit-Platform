@@ -1,0 +1,32 @@
+databases:
+  - name: resume-audit-db
+    plan: free
+    databaseName: resume_audit
+    user: resume_audit_user
+
+services:
+  - type: web
+    name: resume-audit-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: resume-audit-db
+          property: connectionString
+      - key: BACKEND_CORS_ORIGIN_REGEX
+        value: https://.*\.vercel\.app
+      - key: BACKEND_CORS_ORIGINS
+        value: http://localhost:3000,http://localhost:5173
+      - key: ENABLE_LANGUAGETOOL
+        value: "false"
+      - key: OPENAI_API_KEY
+        sync: false

@@ -26,7 +26,7 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 from app.db.base_class import Base
-from app.config import settings
+from app.config import settings, normalize_database_url
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
@@ -65,7 +65,8 @@ def run_migrations_online() -> None:
     """
     # Get the database URL directly from the environment variable for production,
     # falling back to the settings for local development.
-    db_url = os.environ.get("DATABASE_URL") or settings.sqlalchemy_database_uri
+    raw_env_url = os.environ.get("DATABASE_URL")
+    db_url = normalize_database_url(raw_env_url) if raw_env_url else settings.sqlalchemy_database_uri
     config.set_main_option("sqlalchemy.url", db_url)
 
     connectable = engine_from_config(

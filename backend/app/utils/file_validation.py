@@ -1,10 +1,17 @@
-import magic
 from fastapi import UploadFile, HTTPException, status
 from app.config import settings
 
+try:
+    import magic
+except Exception:
+    magic = None
+
+PDF_MIME = "application/pdf"
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 ALLOWED_MIME_TYPES = {
-    "application/pdf",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    PDF_MIME,
+    DOCX_MIME,
 }
 
 DOCX_FALLBACK_MIME_TYPES = {
@@ -12,6 +19,32 @@ DOCX_FALLBACK_MIME_TYPES = {
     "application/x-zip-compressed",
     "application/octet-stream",
 }
+
+
+def _detect_mime_type(file_content: bytes, filename: str) -> str:
+    """Detects MIME type via libmagic when available, with magic-byte fallback."""
+    if magic is not None:
+        try:
+            detected = magic.from_buffer(file_content, mime=True)
+            if detected in DOCX_FALLBACK_MIME_TYPES and filename.endswith(".docx"):
+                return DOCX_MIME
+            if filename.endswith(".txt") and detected.startswith("text/"):
+                return "text/plain"
+            return detected
+        except Exception:
+            pass
+
+    if file_content.startswith(b"%PDF-"):
+        return PDF_MIME
+    if file_content.startswith(b"PK\x03\x04") and filename.endswith(".docx"):
+        return DOCX_MIME
+    if filename.endswith(".txt"):
+        try:
+            file_content.decode("utf-8")
+            return "text/plain"
+        except UnicodeDecodeError:
+            pass
+    return "application/octet-stream"
 
 
 async def validate_file(file: UploadFile, allow_txt: bool = False):
@@ -41,17 +74,12 @@ async def validate_file(file: UploadFile, allow_txt: bool = False):
             detail=f"File too large. Maximum size is {settings.MAX_FILE_SIZE_MB}MB.",
         )
 
-    mime_type = magic.from_buffer(file_content, mime=True)
     filename = (file.filename or "").lower()
-
-    if mime_type in DOCX_FALLBACK_MIME_TYPES and filename.endswith(".docx"):
-        mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    mime_type = _detect_mime_type(file_content, filename)
 
     allowed = set(ALLOWED_MIME_TYPES)
     if allow_txt:
         allowed.add("text/plain")
-        if filename.endswith(".txt") and mime_type.startswith("text/"):
-            mime_type = "text/plain"
 
     if mime_type not in allowed:
         expected = "PDF, DOCX, or TXT" if allow_txt else "PDF and DOCX"
